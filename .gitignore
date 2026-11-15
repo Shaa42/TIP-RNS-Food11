@@ -22,3 +22,6 @@ checkpoints*/
 /runs_*/
 *.pt
 *.pth
+
+# Report figures generated locally
+/figs/
