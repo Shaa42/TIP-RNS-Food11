@@ -25,3 +25,7 @@ checkpoints*/
 
 # Report figures generated locally
 /figs/
+
+# Generated experiment figures
+/Resnet-18_baseline/results/*.png
+/cnn_from_scratch/runs/*.png
