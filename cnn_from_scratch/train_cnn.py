@@ -34,7 +34,7 @@ from torchvision import datasets, transforms
 # 0. Configuration : tout ce qu'on peut régler est ici.
 #    Pour une expérience, on ne change qu'un seul paramètre à la fois.
 # ============================================================
-DATA_DIR = Path(r"E:\1TC\food-11\food-11\train")  # jeu d'entraînement : 11 dossiers de classes
+DATA_DIR = Path(__file__).resolve().parent.parent / "food-11" / "train" # jeu d'entraînement : 11 dossiers de classes
 OUT_DIR = Path("runs")
 IMG_SIZE = 128          # côté des images après redimensionnement
 BATCH_SIZE = 64

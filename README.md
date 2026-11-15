@@ -20,6 +20,56 @@ The transfer-learning scripts can also resize images online, so a separate resiz
 
 ## Training
 
+### CNN from scratch
+
+The CNN baseline is a small residual convolutional network trained from scratch, without pretrained weights. It uses 128×128 input images, data augmentation, and a 90/10 training/validation split with a fixed random seed (42).
+
+The scripts expect the original Food-11 dataset under `food-11/`, as described in the Setup section.
+
+Run the following commands from the repository root:
+
+```bash
+cd cnn_from_scratch
+uv run python train_cnn.py
+uv run python predict.py
+uv run python plot_results.py
+cd ..
+```
+
+The training script saves the best model checkpoint (selected by validation macro-F1), epoch-level metrics, confusion matrix data, and a performance summary in `cnn_from_scratch/runs/`.
+
+The prediction script generates `runs/predictions.json` using horizontal-flip test-time augmentation. The plotting script generates learning curves and a normalized validation confusion matrix.
+
+### ResNet-18 baseline (MATLAB)
+
+The ResNet-18 baseline uses an ImageNet-pretrained network implemented in MATLAB. It requires MATLAB with Deep Learning Toolbox and support for the pretrained ResNet-18 model.
+
+Two implementations are provided:
+
+- `Resnet-18_baseline/scripts/Resnet_min.m`: a simplified baseline with the pretrained backbone frozen and only the classification head trained.
+- `Resnet-18_baseline/scripts/Resnet_full.m`: a two-stage training pipeline consisting of classification-head training followed by partial fine-tuning of the pretrained network.
+
+Unlike the PyTorch implementations, the MATLAB scripts expect a resized dataset under `food-11-resized/`, containing separate `train/` and `test/` directories.
+
+The original and resized Food-11 datasets are excluded from the Git repository. To prepare the resized dataset, run the following command from the repository root:
+
+```bash
+uv run python scripts/resize.py \
+  --input-dir food-11 \
+  --output-dir food-11-resized \
+  --size 224 224
+```
+
+Then open MATLAB and execute:
+
+```matlab
+run("Resnet-18_baseline/scripts/Resnet_full.m")
+```
+
+The full experiment uses an 80/20 stratified training/validation split with a fixed random seed (42), class-weighted cross-entropy, and data augmentation. The first stage trains the classification head, while the second stage fine-tunes part of the pretrained network with a lower learning rate.
+
+Generated models, checkpoints, and experiment results are stored under `Resnet-18_baseline/`. These local training artifacts are not required to run the source code.
+
 ### ShuffleNetV2 baseline
 
 ```bash

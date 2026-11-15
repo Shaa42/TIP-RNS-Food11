@@ -17,7 +17,7 @@ from torchvision import transforms
 
 from train_cnn import MEAN, STD, SmallResNet
 
-TEST_DIR = Path(r"E:\1TC\food-11\food-11\test")
+TEST_DIR = Path(__file__).resolve().parent.parent / "food-11" / "test"
 CKPT = Path("runs/best_model.pt")
 OUT = Path("runs/predictions.json")
 
