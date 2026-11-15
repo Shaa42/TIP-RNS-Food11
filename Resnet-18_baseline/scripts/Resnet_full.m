@@ -235,3 +235,38 @@ clear cleanupFile;
 
 fprintf("Test images: %d\n",numel(imdsTest.Files));
 fprintf("JSON saved to:\n%s\n",jsonPath);
+
+%% 12. Count ResNet-18 parameters (no training required)
+
+net = imagePretrainedNetwork("resnet18", NumClasses=11);
+
+learnables = net.Learnables;
+totalParams = sum(cellfun(@numel, learnables.Value));
+
+% Stage 1: classification head
+headLayer = string(learnables.Layer(end));
+
+% Stage 2: last 11 learnable layers
+layerNames = unique(string(learnables.Layer), "stable");
+fineTuneLayers = layerNames(end-10:end);
+
+stage1Params = 0;
+stage2Params = 0;
+
+for i = 1:height(learnables)
+    n = numel(learnables.Value{i});
+    layerName = string(learnables.Layer(i));
+
+    if layerName == headLayer
+        stage1Params = stage1Params + n;
+    end
+
+    if ismember(layerName, fineTuneLayers)
+        stage2Params = stage2Params + n;
+    end
+end
+
+fprintf("Total parameters: %d\n", totalParams);
+fprintf("Stage 1 trainable parameters: %d\n", stage1Params);
+fprintf("Stage 2 trainable parameters: %d\n", stage2Params);
+

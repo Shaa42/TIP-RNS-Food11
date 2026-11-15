@@ -28,6 +28,8 @@ def main():
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--weight-decay", type=float, default=0.01)
     parser.add_argument("--label-smoothing", type=float, default=0.1)
+    parser.add_argument("--augmentation", choices=["current", "mild"], default="current",
+                        help="training augmentation recipe (same definitions as train_transfer.py)")
     parser.add_argument("--alpha", type=float, default=0.5,
                         help="weight of the hard-label loss; distillation weight is 1-alpha")
     parser.add_argument("--temperature", type=float, default=3.0)
@@ -57,14 +59,26 @@ def main():
     image_size = args.img_size or teacher_checkpoint["img_size"]
     teacher_arch = teacher_checkpoint["arch"]
 
-    train_transform = transforms.Compose([
-        transforms.RandomResizedCrop(image_size, scale=(0.4, 1.0)),
-        transforms.RandomHorizontalFlip(),
-        transforms.TrivialAugmentWide(),
-        transforms.ToTensor(),
-        transforms.Normalize(MEAN, STD),
-        transforms.RandomErasing(p=0.2),
-    ])
+    if args.augmentation == "mild":
+        train_transform = transforms.Compose([
+            transforms.RandomResizedCrop(image_size, scale=(0.7, 1.0), ratio=(0.85, 1.15)),
+            transforms.RandomHorizontalFlip(),
+            transforms.RandomRotation(8, interpolation=transforms.InterpolationMode.BILINEAR,
+                                      fill=(124, 116, 104)),
+            transforms.ColorJitter(brightness=0.15, contrast=0.15, saturation=0.15, hue=0.02),
+            transforms.ToTensor(),
+            transforms.Normalize(MEAN, STD),
+            transforms.RandomErasing(p=0.1, scale=(0.02, 0.10)),
+        ])
+    else:
+        train_transform = transforms.Compose([
+            transforms.RandomResizedCrop(image_size, scale=(0.4, 1.0)),
+            transforms.RandomHorizontalFlip(),
+            transforms.TrivialAugmentWide(),
+            transforms.ToTensor(),
+            transforms.Normalize(MEAN, STD),
+            transforms.RandomErasing(p=0.2),
+        ])
     validation_transform = transforms.Compose([
         transforms.Resize(int(image_size * 1.14)),
         transforms.CenterCrop(image_size),
@@ -106,6 +120,7 @@ def main():
           f"{0.3 / (1 + 1e6 / student_params):.3f}")
     print(f"Distillation: alpha={args.alpha:g} | temperature={args.temperature:g}")
     print(f"Input size: {image_size}x{image_size}")
+    print(f"Augmentation: {args.augmentation}")
 
     head_ids = {id(parameter) for parameter in student_head.parameters()}
     parameter_groups = [
@@ -171,6 +186,7 @@ def main():
             "teacher_checkpoint": str(args.teacher_checkpoint),
             "distill_alpha": args.alpha,
             "distill_temperature": args.temperature,
+            "augmentation": args.augmentation,
             "full_data": args.full_data,
             "epoch": epoch,
         }
@@ -219,6 +235,7 @@ def main():
         f"Student: {args.student_arch} ({student_params:,} parameters)",
         f"Distillation: alpha={args.alpha:g}, temperature={args.temperature:g}",
         f"Input size: {image_size}x{image_size}",
+        f"Augmentation: {args.augmentation}",
     ]
     if args.full_data:
         summary += [f"Training data: all {len(train_indices)} labeled images",
